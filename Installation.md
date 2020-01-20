@@ -1,0 +1,63 @@
+Installation
+------------
+Choose and initialize the storage system:
+
+* Local storage can be used in conjunction with NFS mounts to store backups off nodes. The backup directory must be accessible from all nodes in the cluster and mounted appropriately. If the backup folder is not shared, the nodes will only see their own backups.
+* [Google Cloud Storage setup](https://github.com/thelastpickle/cassandra-medusa/blob/master/docs/gcs_setup.md)
+* [AWS S3 setup](https://github.com/thelastpickle/cassandra-medusa/blob/master/docs/aws_s3_setup.md)
+* [Ceph Object Gateway S3 API](https://github.com/thelastpickle/cassandra-medusa/blob/master/docs/ceph_s3_setup.md)
+
+Install Medusa on each Cassandra node using one of the following methods.
+
+## Using pip
+### Online installation
+
+* if the storage backend is a locally accessible shared storage, run `sudo pip3 install cassandra-medusa`
+* if your backups are to be stored in AWS S3, run `sudo pip3 install cassandra-medusa[S3]`
+* if your backups are to be stored in Google Cloud Storage, run `sudo pip3 install cassandra-medusa[GCS]`
+
+Running the installation using `sudo` is necessary to have the `/usr/local/bin/medusa` script created properly.
+
+### Offline installation
+
+If your Cassandra servers do not have internet access:  
+
+- on a machine with the same target os and python version, clone the cassandra-medusa repo and cd into the root directory
+- run `mkdir pip_dependencies && pip download -r requirements.txt -d medusa_dependencies` to download the dependencies into a sub directory
+- run `cp requirements.txt medusa_dependencies/`
+- run `tar -zcf medusa_dependencies.tar.gz medusa_dependencies` to compress the dependencies
+- Upload the archive to all Cassandra nodes and decompress it
+- run `pip install -r medusa_dependencies/requirements.txt --no-index --find-links` to install the dependencies on the nodes
+- install Medusa using `python setup.py install` from the cassandra-medusa source directory
+
+## Debian packages
+### Using apt-get
+1/ Using the command line, add the following to your /etc/apt/sources.list system config file:
+
+```
+echo "deb https://dl.bintray.com/thelastpickle/medusa-deb wheezy main" | sudo tee -a /etc/apt/sources.list
+```
+
+Or, add the repository URLs using the “Software Sources” admin UI:
+
+```
+deb https://dl.bintray.com/thelastpickle/medusa-deb wheezy main
+```
+
+2/ Install the public key:
+
+```
+sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 2895100917357435
+```
+
+3/ Install Medusa :
+
+```
+sudo apt-get update
+sudo apt-get install cassandra-medusa
+```
+
+4/ (optional) Install the storage dependencies
+
+* if your backups are to be stored in AWS S3, run `sudo apt-get install awscli`
+* if your backups are to be stored in Google Cloud Storage, [follow this quickstart guide from Google](https://cloud.google.com/sdk/docs/quickstart-debian-ubuntu).
