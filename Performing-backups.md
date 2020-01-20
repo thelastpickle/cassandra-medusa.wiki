@@ -3,10 +3,30 @@ Performing backups
 
 ## Backing up a single node
 
-Once medusa is installed and configured a node can be backed up with a single, simple command:
+```
+$ medusa backup --help
+Usage: medusa backup [OPTIONS]
+
+  Backup Cassandra
+
+Options:
+  --backup-name TEXT           Custom name for the backup
+  --stagger INTEGER            Check for staggering initial backups for
+                               duration seconds
+  --mode [full|differential]
+  --help                       Show this message and exit.
+```
+
+Once Medusa is setup, you can create a **differential** backup with the following command:
 
 ```
-medusa backup --backup-name=<backup name>
+$ medusa backup --backup-name=<name of the backup>
+```
+
+In order to perform an **full** backup, add the `--mode=full` argument to your command:
+
+```
+$ medusa backup --backup-name=<name of the backup> --mode=full
 ```
 
 When executed like this Medusa will:
