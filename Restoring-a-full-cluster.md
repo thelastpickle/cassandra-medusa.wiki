@@ -24,45 +24,63 @@ Options:
   --help                          Show this message and exit.
 ```
 
-## Topologies match between the backup and the restore cluster
-In this section, we will describe procedures that apply to the following cases:
+While orchestration is lacking for backups, Medusa coordinates restoring a whole cluster so you only need to run one command. The process connects to nodes via SSH, starting and stopping Cassandra as needed, until the cluster is ready for you to use. The restore process handles three different use cases.
 
-* Vnodes are not used (single token) + both the backup and the restore cluster have the exact same number of nodes and token assignments.
-* Vnodes are used + both the backup and the restore cluster have the exact same number of nodes (regardless token assignments).
+1. Restore to the same cluster. 
+1. Restore to a different cluster with the same number of nodes. 
+1. Restore to a different cluster with a different number of nodes.
 
-This method is by far the fastest as it replaces SSTables directly on disk.
+## Case #1 - Restore To The Same Cluster
 
-### In place (same hardware)
+This is the simplest case: restoring a backup to the same cluster. The topology of the cluster has not changed and all the nodes that were present at the time the backup was created are still running in the cluster.
 
-In order to restore a backup for a full cluster, in the case where the restored cluster is the exact same as the backed up one:
-
-```
-$ medusa restore-cluster --backup-name=<name of the backup> --seed-target node1.domain.net
-```
-
-Medusa will need to run without `sudo` as it will connect through ssh to all nodes in the cluster in order to perform remote operations. It will, by default, use the current user to connect and rely on agent forwarding for authentication (you must ssh into the server using `-A` to enable agent forwarding).
-The `--seed-target` node is used to connect to Cassandra and retrieve the current topology of the cluster. This allows Medusa to map each backup to the correct node in the current topology.
-
-The following operations will take place:
-
-* Stop Cassandra on all nodes
-* Check that the current topology matches the backed up one (if not, will fallback to the next section, using the sstableloader)
-* Run `restore-node` on each node in the cluster
-* Start Cassandra on all nodes
+![Cassandra Medusa Full Backups](https://raw.githubusercontent.com/wiki/thelastpickle/cassandra-medusa/images/cassandra_medusa_restore_case_1.png)
 
 
-### Remotely (different hardware)
-
-In order to restore a backup of a full cluster but on different servers.
-This can be used to restore a production cluster data to a staging cluster (with the same number of nodes), or recovering from an outage where previously used hardware cannot be re-used.
+Use the following command to run an in-place restore:  
 
 ```
-$ medusa restore-cluster --backup-name=<name of the backup> --host-list /etc/medusa/restore_mapping.txt
+$ medusa restore-cluster --backup-name=<name of the backup> \
+                         --seed-target node1.domain.net
 ```
 
-The `restore-mapping.txt` file will provide the mapping between the backed up cluster nodes and the restore cluster ones. It is expected in the following CSV format: `<Is it a seed node?>,<target node>,<source node>`
+The seed target node will be used as a contact point to discover the other nodes in the cluster. Medusa will discover the number of nodes and token assignments in the cluster and check that it matches the topology of the source cluster.
 
-Sample file:
+To complete this restore each node will:
+ 
+1. Download the backup data into the `/tmp` directory.
+1. Stop Cassandra.
+1. Delete the commit log, saved caches and data directory including system keyspaces.
+1. Move the downloaded SSTables into to the data directory.
+1. Start Cassandra.
+
+The schema does not need to be recreated as it is contained in the system keyspace, and copied from the backup.
+
+
+## Case #2 - Restore To A Different Cluster With Same Number Of Nodes
+
+Restoring to a different cluster with the same number of nodes is a little harder because:
+
+- The destination cluster may have a different name, which is stored in system.local table.
+- The nodes may have different names.
+- The nodes may have different token assignments.
+
+![Cassandra Medusa Full Backups](https://raw.githubusercontent.com/wiki/thelastpickle/cassandra-medusa/images/cassandra_medusa_restore_case_2.png)
+
+Use the following command to run a remote restore:
+
+```
+$ medusa restore-cluster --backup-name=<name of the backup> \
+                         --host-list <mapping file>
+```
+
+The `host-list` parameter tells Medusa how to map from the original backup nodes to the destination nodes in the new cluster, which is assumed to be a working Cassandra cluster. The mapping file must be a Command Separated File (without a heading row) with the following columns: 
+
+1. **is_seed**: `True` or `False` indicating if the destination node is a seed node. So we can restore and start the seed nodes first. 
+1. **target_node**: Host name of a node in the target cluster. 
+1. **source_node**: Host name of a source node to copy the backup data from. 
+
+For example:  
 
 ```
 True,new_node1.foo.net,old_node1.foo.net
@@ -70,50 +88,49 @@ True,new_node2.foo.net,old_node2.foo.net
 False,new_node3.foo.net,old_node3.foo.net
 ```
 
-Medusa will need to run without `sudo` as it will connect through ssh to all nodes in the cluster in order to perform remote operations. It will, by default, use the current user to connect and rely on agent forwarding for authentication (you must ssh into the server using `-A` to enable agent forwarding).
+In addition to the steps listed for Case 1 above, when performing a backup to a remote cluster the following steps are taken:  
 
-* Stop Cassandra on all nodes
-* Check that the current topology matches the backed up one (if not, will fallback to the next section, using the sstableloader)
-* Run `restore-node` on each node in the cluster
-* Start Cassandra on all nodes
+1. The system.local and system.peers tables are not modified to preserve the cluster name and prevent the target cluster from connecting to the source cluster.
+1. The system_auth keyspace is restored from the backup, unless the `--keep-auth` flag is passed to the restore command.
+1. Token ownership is updated on the target nodes to match the source nodes by passing the `-Dcassandra.initial_token` JVM parameter when the node is restarted. Which causes ownership to be updated in the local system keyspace.
 
-By default, Medusa will overwrite the `system_auth` keyspace with the backed up one. If you want to retain the existing system_auth keyspace, you'll have to run `restore-cluster` with the `--keep-auth` flag:
+## Case #3 - Restore To A Different Cluster With A Different Number Of Nodes
+
+Restoring to a different cluster with a different number of nodes is the hardest case to deal with because:
+
+- The destination cluster may have a different name, which is stored in system.local table.
+- The nodes may have different names.
+- The nodes may have different token assignments.
+- Token ranges can never be the same as there is a different number of nodes. 
+
+The last point is the crux of the matter. We cannot get the same token assignments because we have a different number of nodes, and the tokens are assigned to evenly distribute the data between nodes. However the SSTables we have backed up contain data aligned to the token ranges defined in the source cluster. The restore process must ensure the data is placed on the nodes which are replicas according to the new token assignments, or data will appear to have been lost. 
+
+To support restoring data into a different topology Medusa uses the `sstableloader` tool from the Cassandra code base. While slower than copying the files from the backup the sstableloader is able to “repair” data into the destination cluster. It does this by reading the token assignments and streaming the parts of the SSTable that match the new tokens ranges to all the replicas in the cluster.
+
+![Cassandra Medusa Full Backups](https://raw.githubusercontent.com/wiki/thelastpickle/cassandra-medusa/images/cassandra_medusa_restore_case_3.png)
+
+
+Use the following command to run a restore to a cluster with a different topology :  
 
 ```
-$ medusa restore-cluster --backup-name=<name of the backup> --host-list /etc/medusa/restore_mapping.txt --keep-auth
+$ medusa restore-cluster --backup-name=<name of the backup> \
+                         --seed-target target_node1.domain.net
 ```
 
-## Topologies do not match between the backup and the restore cluster
-In this section, we will describe procedures that apply to the other cases:
 
-* Vnodes are not used (single token) + the backup and restore cluster have a different token assignement or a different number of nodes.
-* Vnodes are used + the backup and the restore cluster have a different number of nodes.
+Restoring data using this technique has some drawbacks: 
 
+1. The restore will take significantly longer.
+1. The amount of data loaded into the cluster will be the size of the backup set multiplied by the Replication Factor. For example, a backup of a cluster with Replication Factor 3 will have 9 copies of the data loaded into it. The extra replicas will be removed by compaction however the total on disk load during the restore process will be higher than what it will be at the end of the restore. See below for a further discussion.  
+1. The current schema in the cluster will be dropped and a new one created using the schema from the backup. By default Cassandra will take a snapshot when the schema is dropped, a feature controlled by the `auto_snapshot` configuration setting, which will not be cleared up by Medusa or Cassandra. If there is an existing schema with data it will take extra disk space. This is a sane safety precaution, and a simple work around is to manually ensure the destination cluster does not have any data in it.
 
-This case will be detected automatically by Medusa when checking the topologies, but it can be enforced by adding the `--use-sstableloader` flag to the `restore-cluster` command.
-This technique allows to restore any backup on any cluster of any size, **at the expense of some overhead.**
+A few extra words on the amplification of data when restoring using sstableloader. The backup has the replicated data and lets say we have a Replication Factor of 3, roughly speaking there are 3 copies of each partition. Those copies are spread around the SSTables we collected from each node. As we process each SSTable the sstableloader repairs the data back into the cluster, sending it to the 3 new replicas. So the backup contains 3 copies, we process each copy, and we send each copy to the 3 new replicas, which means in this case:  
 
-* First, the sstableloader will have to parse all the backed up SSTables in order to send them to the appropriate nodes, which can take way more time on large volumes.
-* Then, the amount of data loaded into the restore cluster will be multiplied by the replication factor of the keyspace, since we will be restoring the backups from all replicas without any merge (SSTables from different backups will contain copies of the same data).
-**With RF=3, the cluster will contain approximately three times the data load from the backup.** The size will drop back to normal levels once compaction has caught up (a major compaction could be necessary).
+- The restore sends nine copies of data to the cluster. 
+- Each node gets three copies of data rather than one.
 
-Using this technique, Cassandra will not be stopped on the nodes and the following steps will happen:
+The following sequence of operations will happen when running this type of restore:  
 
-* The data model will be updated as follows:
-	* The schema will be downloaded from the backup and categorized by object types into individual queries
-	* Missing keyspaces will be created
-	* Existing Materialized Views from the backup schema will be dropped (other MVs remain untouched)
-	* Existing tables from the backup schema will be dropped (other tables remain untouched)
-	* Existing User Defined Types from the backup schema will be (re)created
-	* Tables from the backup will be created
-	* Secondary indexes will be created
-	* Materialized Views will be created
-* Backup nodes will be assigned to target nodes (one target node can be responsible from zero to several backup nodes)
-* Run `restore-node` on each node in the target cluster, passing a list of backup nodes as `--fqdn` and the `--sstableloader` flag
-	* for each specified node in `--fqdn`:
-		* Download the files from backup storage locally
-		* Invoke the locally installed sstableloader to load them using the local C* instance as contact point
-
-If your cluster is configured with the default `auto_snapshot: true` then dropping the tables will trigger a snapshot that will persist their data on disk. Medusa will not clear this snapshot after restore.
-
-The `--keyspace` and `--table` options of `restore-cluster` command work exactly the same way as they do for the `restore-node` command.
+1. Drop the schema objects and re-create them (once for the whole cluster)
+1. Download the backup data into the /tmp directory
+1. Run the sstableloader for each of the tables in the backup
