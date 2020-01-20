@@ -84,7 +84,7 @@ See [this section](https://github.com/thelastpickle/cassandra-medusa/wiki/Restor
 Restoring a cluster
 -------------------
 
-
+See [this section](https://github.com/thelastpickle/cassandra-medusa/wiki/Restoring-a-full-cluster) of the wiki.
 
 
 Verify an existing backup
