@@ -1,6 +1,3 @@
-Restoring a single node
------------------------
-
 ```
 $ medusa restore-node --help
 Usage: medusa restore-node [OPTIONS]
