@@ -9,7 +9,32 @@ Options:
   -v, --verbosity          Verbosity
   --without-log-timestamp  Do not show timestamp in logs
   --config-file TEXT       Specify config file
+  --bucket-name TEXT       Bucket name
+  --key-file TEXT          GCP credentials key file
+  --prefix TEXT            Prefix for shared storage
+  --fqdn TEXT              Act as another host
+  --ssh-username TEXT
+  --ssh-key-file TEXT
+  --help                   Show this message and exit.
 
+Commands:
+  backup                          Backup Cassandra
+  build-index                     Builds indices for all present backups
+                                  and...
+  download                        Download backup
+  fetch-tokenmap                  Backup Cassandra
+  get-last-complete-cluster-backup
+                                  Pints the name of the latest complete
+                                  cluster...
+  list-backups                    List backups
+  purge                           Delete obsolete backups
+  report-last-backup              Find time since last backup and print it
+                                  to...
+  restore-cluster                 Restore Cassandra cluster
+  restore-node                    Restore single Cassandra node
+  status                          Show status of backups
+  verify                          Verify the integrity of a backup
+```
 
 Listing existing backups
 ------------------------
