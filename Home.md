@@ -16,6 +16,10 @@ Medusa is a command line tool that offers the following features:
 * Support for clusters using single tokens or vnodes
 * Full or incremental backups
 
+Medusa currently does not support (but we would gladly accept help with changing that):
+
+* Cassandra deployments with multiple data folder directories.
+
 Documentation
 -------------
 * [Installation](https://github.com/thelastpickle/cassandra-medusa/wiki/Installation)
