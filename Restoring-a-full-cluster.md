@@ -11,16 +11,24 @@ Options:
   --temp-dir TEXT                 Directory for temporary storage
   --host-list TEXT                List of nodes to restore with the associated
                                   target host
+
   --keep-auth / --overwrite-auth  Keep/overwrite system_auth as found on the
                                   nodes
+
   -y, --bypass-checks             Bypasses the security check for restoring a
                                   cluster
+
   --verify / --no-verify          Verify that the cluster is operational after
                                   the restore completes,
-  --keyspace TEXT                 Restore tables from this keyspace
-  --table TEXT                    Restore only this table
+
+  --keyspace TEXT                 Restore tables from this keyspace, use --keyspace ks1 [--keyspace ks2]
+  --table TEXT                    Restore only this table, use --table ks.t1 [--table ks.t2]
   --use-sstableloader             Use the sstableloader to load the backup
                                   into the cluster
+
+  --pssh-pool-size INTEGER        Number of concurrent ssh sessions started by
+                                  pssh
+
   --help                          Show this message and exit.
 ```
 
