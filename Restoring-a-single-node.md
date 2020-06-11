@@ -9,15 +9,19 @@ Options:
   --backup-name TEXT      Backup name  [required]
   --in-place              Indicates if the restore happens on the node the
                           backup was done on.
+
   --keep-auth             Keep system_auth keyspace as found on the node
   --seeds TEXT            Nodes to wait for after downloading backup but
                           before starting C*
+
   --verify / --no-verify  Verify that the cluster is operational after the
                           restore completes,
-  --keyspace TEXT         Restore tables from this keyspace
-  --table TEXT            Restore only this table
+
+  --keyspace TEXT         Restore tables from this keyspace, use --keyspace ks1 [--keyspace ks2]
+  --table TEXT            Restore only this table, use --table ks.t1 [--table ks.t2]
   --use-sstableloader     Use the sstableloader to load the backup into the
                           cluster
+
   --help                  Show this message and exit.
 ```
 
