@@ -19,6 +19,12 @@ Modify it to match your requirements:
 ; Command ran to verify if Cassandra is running on a node. Defaults to "nodetool version"
 ;check_running = nodetool version
 
+; Disable/Enable ip address resolving.
+; Disabling this can help when fqdn resolving gives different domain names for local and remote nodes
+; which makes backup succeed but Medusa sees them as incomplete.
+; Defaults to True.
+resolve_ip_addresses = True
+
 [storage]
 storage_provider = <Storage system used for backups>
 ; storage_provider should be either of "local", "google_storage" or the s3_* values from
