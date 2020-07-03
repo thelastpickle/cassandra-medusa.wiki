@@ -49,10 +49,10 @@ Use the following command to run an in-place restore:
 
 ```
 $ medusa restore-cluster --backup-name=<name of the backup> \
-                         --seed-target node1.domain.net
+                         [--seed-target node1.domain.net]
 ```
 
-The seed target node will be used as a contact point to discover the other nodes in the cluster. Medusa will discover the number of nodes and token assignments in the cluster and check that it matches the topology of the source cluster.
+The seed target node will be used as a contact point to discover the other nodes in the cluster. If not provided, Medusa will use the local node as contact point. Medusa will discover the number of nodes and token assignments in the cluster and check that it matches the topology of the source cluster.
 
 To complete this restore each node will:
  
@@ -79,10 +79,10 @@ Use the following command to run a remote restore:
 
 ```
 $ medusa restore-cluster --backup-name=<name of the backup> \
-                         --host-list <mapping file>
+                         [--host-list <mapping file>]
 ```
 
-The `host-list` parameter tells Medusa how to map from the original backup nodes to the destination nodes in the new cluster, which is assumed to be a working Cassandra cluster. The mapping file must be a Command Separated File (without a heading row) with the following columns: 
+The optional `host-list` parameter tells Medusa how to map from the original backup nodes to the destination nodes in the new cluster, which is assumed to be a working Cassandra cluster. The mapping file must be a Command Separated File (without a heading row) with the following columns: 
 
 1. **is_seed**: `True` or `False` indicating if the destination node is a seed node. So we can restore and start the seed nodes first. 
 1. **target_node**: Host name of a node in the target cluster. 
@@ -95,6 +95,8 @@ True,new_node1.foo.net,old_node1.foo.net
 True,new_node2.foo.net,old_node2.foo.net
 False,new_node3.foo.net,old_node3.foo.net
 ```
+
+If `host-list` is not provided, Medusa will map nodes by itself and enforce token assignments by updating the `cassandra.yaml` file.
 
 In addition to the steps listed for Case 1 above, when performing a backup to a remote cluster the following steps are taken:  
 
