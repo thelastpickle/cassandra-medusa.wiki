@@ -30,6 +30,16 @@ If your Cassandra servers do not have internet access:
 - run `pip install -r medusa_dependencies/requirements.txt --no-index --find-links` to install the dependencies on the nodes (do the same thing with either requirements-s3.txt or requirements-gcs.txt depending on your storage)
 - install Medusa using `python setup.py install` from the cassandra-medusa source directory
 
+#### Example of Offline installation using pipenv on RHEL, centos 7
+
+- install RPM pre-requisites `sudo yum install -y python3-pip python3-devel`
+- install pipenv `sudo pip3 install pipenv`
+- unpack your archive built using the procedure from previous section `tar zxvf my-archive-of-cassandra-medusa.tar.gz`
+- create your python env in the directory previously created `cd cassandra-medusa-0.7.1 && pipenv --python 3`
+- install python dependencies of medusa `pipenv run pip3 install -r requirements.txt --no-index --find-links medusa_dependencies/`
+- prepare an installation directory with appropriate privileges `sudo mkdir /opt/cassandra-medusa ; sudo chmod go+rwX  /opt/cassandra-medusa`
+- install medusa as non root user `pipenv run python3 setup.py install --prefix=. --root=/opt/cassandra-medusa`
+
 ## Debian packages
 ### Using apt-get
 1/ Using the command line, add the following to your /etc/apt/sources.list system config file:
