@@ -6,6 +6,8 @@ Choose and initialize the storage system:
 * [Google Cloud Storage setup](https://github.com/thelastpickle/cassandra-medusa/blob/master/docs/gcs_setup.md)
 * [AWS S3 setup](https://github.com/thelastpickle/cassandra-medusa/blob/master/docs/aws_s3_setup.md)
 * [Ceph Object Gateway S3 API](https://github.com/thelastpickle/cassandra-medusa/blob/master/docs/ceph_s3_setup.md)
+* [Azure Blob Storage setup](https://github.com/thelastpickle/cassandra-medusa/blob/master/docs/azure_blobs_setup.md)
+* [IBM Cloud Object Storage setup](https://github.com/thelastpickle/cassandra-medusa/blob/master/docs/ibm_cloud_object_setup.md)
 
 Install Medusa on each Cassandra node using one of the following methods.
 
@@ -13,8 +15,9 @@ Install Medusa on each Cassandra node using one of the following methods.
 ### Online installation
 
 * if the storage backend is a locally accessible shared storage, run `sudo pip3 install cassandra-medusa`
-* if your backups are to be stored in AWS S3, run `sudo pip3 install cassandra-medusa[S3]`
+* if your backups are to be stored in AWS S3, IBM Cloud Object Storage or CEPH, run `sudo pip3 install cassandra-medusa[S3]`
 * if your backups are to be stored in Google Cloud Storage, run `sudo pip3 install cassandra-medusa[GCS]`
+* if your backups are to be stored in Azure Blob Storage, run `sudo pip3 install cassandra-medusa[AZURE]`
 
 Running the installation using `sudo` is necessary to have the `/usr/local/bin/medusa` script created properly.
 
@@ -45,13 +48,15 @@ If your Cassandra servers do not have internet access:
 1/ Using the command line, add the following to your /etc/apt/sources.list system config file:
 
 ```
-echo "deb https://dl.bintray.com/thelastpickle/medusa-deb wheezy main" | sudo tee -a /etc/apt/sources.list
+echo "deb https://dl.bintray.com/thelastpickle/medusa-deb bionic main" | sudo tee -a /etc/apt/sources.list
 ```
+
+Note: since Medusa 0.8 we publish releases for `xenial`, `stretch`, `bionic` and `focal`.
 
 Or, add the repository URLs using the “Software Sources” admin UI:
 
 ```
-deb https://dl.bintray.com/thelastpickle/medusa-deb wheezy main
+deb https://dl.bintray.com/thelastpickle/medusa-deb bionic main
 ```
 
 2/ Install the public key:
@@ -69,5 +74,6 @@ sudo apt-get install cassandra-medusa
 
 4/ (optional) Install the storage dependencies
 
-* if your backups are to be stored in AWS S3, run `sudo apt-get install awscli`
+* if your backups are to be stored in AWS S3, IBM Cloud Object Storage or CEPH, run `sudo apt-get install awscli`
+* if your backups are to be stored in Azure Blob Storage, run `sudo apt-get install azure-cli`
 * if your backups are to be stored in Google Cloud Storage, [follow this quickstart guide from Google](https://cloud.google.com/sdk/docs/quickstart-debian-ubuntu).
