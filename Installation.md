@@ -7,7 +7,7 @@ Choose and initialize the storage system:
 * [AWS S3 setup](https://github.com/thelastpickle/cassandra-medusa/blob/master/docs/aws_s3_setup.md)
 * [Ceph Object Gateway S3 API](https://github.com/thelastpickle/cassandra-medusa/blob/master/docs/ceph_s3_setup.md)
 * [Azure Blob Storage setup](https://github.com/thelastpickle/cassandra-medusa/blob/master/docs/azure_blobs_setup.md)
-* [IBM Cloud Object Storage setup](https://github.com/thelastpickle/cassandra-medusa/blob/master/docs/ibm_cloud_object_setup.md)
+* [IBM Cloud Object Storage setup](https://github.com/thelastpickle/cassandra-medusa/blob/master/docs/ibm_cloud_setup.md)
 
 Install Medusa on each Cassandra node using one of the following methods.
 
