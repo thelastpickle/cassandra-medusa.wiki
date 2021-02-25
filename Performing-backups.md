@@ -1,6 +1,53 @@
 Performing backups
 ------------------
 
+## Backup A Cluster With Medusa
+
+Medusa provides backup orchestration since v0.8.0.
+
+```
+$ medusa backup-cluster --help
+Usage: medusa backup-cluster [OPTIONS]
+
+  Backup Cassandra cluster
+
+Options:
+  --backup-name TEXT              Backup name  [required]
+  --stagger INTEGER               Drop initial backups if longer than a
+                                  duration in seconds
+  --mode [full|differential]
+  --temp-dir TEXT                 Directory for temporary storage
+  -ps, --parallel-snapshots INTEGER
+                                  Number of concurrent synchronous (blocking)
+                                  ssh sessions started by pssh
+  -pu, --parallel-uploads INTEGER
+                                  Number of concurrent synchronous (blocking)
+                                  ssh sessions started by pssh
+  --help                          Show this message and exit.
+```
+
+The backup will run in two phases to provide optimal synchronization between nodes while limiting the concurrent uploads. This will allow to fine tune the pressure that backups will put on the network.
+These two phases are the following:
+
+- Perform a snapshot on the whole cluster using a default parallelism of 500
+- Perform the upload of the SSTables with a default parallelism of 1.
+
+To speed up the uploads, raise the number of parallel uploads using the `--parallel-uploads` argument.
+
+Once Medusa is setup, you can create a **differential** backup with the following command:
+
+```
+$ medusa backup-cluster --backup-name=<name of the backup>
+```
+
+In order to perform an **full** backup, add the `--mode=full` argument to your command:
+
+```
+$ medusa backup-cluster --backup-name=<name of the backup> --mode=full
+```
+
+`medusa backup-cluster` will invoke `medusa backup` on all nodes in the cluster, as described below.
+
 ## Backing up a single node
 
 ```
@@ -53,10 +100,4 @@ Differential backups take advantage of the immutable SSTables created by the Log
 
 ![Differential backups with Cassandra Medusa](https://raw.githubusercontent.com/wiki/thelastpickle/cassandra-medusa/images/medusa_incremental_backup.png)
 
-## Backup A Cluster With Medusa
 
-Medusa currently lacks an orchestration layer to run a backup on all nodes for you. In practice we have been using crontab to do cluster wide backups. While we consider the best way to automate this (and ask for suggestions) we recommend using techniques such as:
-
-* Scheduled via crontab on each node.
-* Manually on all nodes using pssh.
-* Scripted using [cstar](http://github.com/spotify/cstar).
